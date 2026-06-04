@@ -37,6 +37,35 @@ WanVideoEncode
 WanVideoDecode
 # Wan22StoryboardGGUF
 
+# Wan 2.2 I2V 14B uses wan_2.1_vae with Conv3D shapes that ZLUDA cudnn
+# can't dispatch ('GET was unable to find an engine'). WanImageToVideo
+# internally calls vae.encode on the start_image, so wrap it to toggle
+# cudnn off during its run.
+WanImageToVideo
+
+# Hunyuan3D 2.1 mesh DiT calls F.scaled_dot_product_attention with shapes
+# that ZLUDA's cuDNN Frontend rejects ('No execution plans support the
+# graph'). Toggle cudnn off around Hy3DMeshGenerator so SDPA falls back
+# to the math / mem-efficient backend.
+Hy3DMeshGenerator
+# The 3D texture path runs through these on the same backend - wrap them
+# preemptively so the next stage doesn't fail the same way.
+Hy3DMultiViewsGenerator
+Hy3DBakeMultiViews
+Hy3DInPaint
+Hy3D21VAEDecode
+
+# Wan 2.2 i2v "Image to Video Fun" template uses comfy's stock KSampler
+# family with a native Wan checkpoint whose attention path calls SDPA
+# directly. On ZLUDA the very first SDPA call inside the sampler tries
+# a cuDNN plan search that never returns - the prompt sits for 10+
+# minutes with no progress events and VRAM never even grows past 2.7 GB.
+# Wrapping the samplers toggles cudnn off so SDPA falls back to math /
+# mem-efficient. With --use-quad-cross-attention already in flight the
+# perf cost on SD-1.5 workflows is negligible.
+KSampler
+KSamplerAdvanced
+
 # This line should catch most VAE decoding nodes and probably some others:
 /vae.*(encode|decode)/i
 /image.*video.*encode/i

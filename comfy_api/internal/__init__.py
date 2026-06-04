@@ -135,9 +135,14 @@ def make_locked_method_func(type_obj, func, class_clone):
     getattr(type_obj, func).__func__(lock_class(class_clone), **inputs)
 
     Supports both synchronous and asynchronous methods.
+
+    Defensive: handles both bound methods (classmethods have __func__) and plain
+    functions / staticmethods (no __func__). Without this guard, some v3 nodes
+    crash with AttributeError: 'function' object has no attribute '__func__'.
     """
     locked_class = lock_class(class_clone)
-    method = getattr(type_obj, func).__func__
+    attr = getattr(type_obj, func)
+    method = attr.__func__ if hasattr(attr, "__func__") else attr
 
     # Check if the original method is async
     if asyncio.iscoroutinefunction(method):
