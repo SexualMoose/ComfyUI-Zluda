@@ -18,7 +18,7 @@ set "TMP=D:\AI\ComfyUI\tmp-gpu0"
 set "TEMP=D:\AI\ComfyUI\tmp-gpu0"
 if not exist "%MIOPEN_USER_DB_PATH%" mkdir "%MIOPEN_USER_DB_PATH%"
 if not exist "%TMP%" mkdir "%TMP%"
-set PYTORCH_CUDA_ALLOC_CONF=garbage_collection_threshold:0.9,max_split_size_mb:512
+set PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True,garbage_collection_threshold:0.9
 echo === 6900 XT ComfyUI on ROCm 10.2, port %COMFY_PORT% ===
 venv-rocm10\Scripts\python.exe -c "import sys,torch; n=torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'none'; print('HIP device 0:', n); sys.exit(0 if '6900' in n else 3)"
 if errorlevel 1 (
