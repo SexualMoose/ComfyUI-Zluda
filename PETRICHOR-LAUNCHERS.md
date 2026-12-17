@@ -8,6 +8,7 @@ Which launcher serves which port on PETRICHOR, and how the ROCm environment behi
 | `launch-gpu0.bat` | 8188 | RX 6900 XT | tray service `comfyui_gpu0` ("6900 XT 16GB (8188)") | ROCm 10.2 PyTorch | `launch-gpu0-zluda.bat` |
 | `launch-gpu1-8188.bat` | 8188 | RX 6900 XT | Jarvis "default" mode (`comfyui_gpu1_8188`) | ROCm 10.2 PyTorch | `launch-gpu1-8188-zluda.bat` |
 | `launch-gpu2.bat` | 8189 | RTX 3060 | tray service `comfyui_gpu2` | unchanged (`venv-cuda`) | - |
+| `launch-amd-6950-8192.bat` | 8192 | RX 6950 XT | the image-generation service (`D:\AI\system-monitor\imagegen`), only while Forge lends it the 6950 (since 17 Dec 2026) | ROCm 10.2 PyTorch, `HIP_VISIBLE_DEVICES=1` | - |
 
 Only one of the two :8188 launchers runs at a time. The `*-hidden.vbs` wrappers call the `.bat` files by name and did not change.
 
@@ -40,4 +41,14 @@ refuses otherwise. MIOpen kernels are cached in `miopen-cache-rocm10-6900` (shar
 ZLUDA caches `miopen-cache-gpu0/gpu1` are separate and untouched). `comfy/zluda.py` switches its ZLUDA patches off
 by itself when the device name does not end in "[ZLUDA]".
 
-Test-only overrides: `COMFY_PORT`, `COMFY_OUT`, `COMFY_DB` environment variables.
+Test-only overrides: `COMFY_PORT`, `COMFY_OUT`, `COMFY_DB` environment variables (`launch-amd-6950-8192.bat` also
+`COMFY_ROOT` and `COMFY_TEMP`).
+
+## The RX 6950 XT worker (17 Dec 2026)
+
+`launch-amd-6950-8192.bat` runs the same `venv-rocm10` on the RX 6950 XT, HIP device 1 (`HIP_VISIBLE_DEVICES=1`, so the
+process sees only that card; the launcher refuses to start unless its name says 6950). It has its own MIOpen cache
+(`miopen-cache-rocm10-6950`; both cards are gfx1030 with 80 compute units, so the 6900's cache files have the same
+names), temp folder (`temp-imagegen-6950`; ComfyUI empties its temp folder at start-up, so two copies must never share
+one), output folder (`output\imagegen\rx6950`) and database. The input folder is the shared default. Only the
+image-generation service starts it, after Forge lends it the card, and stops it again; it is not a tray row.
